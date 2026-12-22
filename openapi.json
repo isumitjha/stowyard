@@ -527,6 +527,175 @@
                     }
                 },
                 "required": ["name", "description", "short_description", "versions"]
+            },
+            "VagrantBox": {
+                "type": "object",
+                "properties": {
+                    "tag": {
+                        "type": "string"
+                    },
+                    "username": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "short_description": {
+                        "type": "string"
+                    },
+                    "description_markdown": {
+                        "type": "string"
+                    },
+                    "private": {
+                        "type": "boolean"
+                    },
+                    "downloads": {
+                        "type": "integer",
+                        "description": "Downloads of every version"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "current_version": {
+                        "type": "object",
+                        "properties": {
+                            "version": {
+                                "type": "string"
+                            },
+                            "status": {
+                                "type": "string",
+                                "enum": ["active"]
+                            },
+                            "description_markdown": {
+                                "type": "string"
+                            },
+                            "created_at": {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            "providers": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "architecture": {
+                                            "type": "string",
+                                            "enum": [
+                                                "amd64",
+                                                "i386",
+                                                "arm",
+                                                "arm64",
+                                                "ppc64le",
+                                                "ppc64",
+                                                "mips64le",
+                                                "mips64",
+                                                "mipsle",
+                                                "mips",
+                                                "s390x",
+                                                "unknown"
+                                            ]
+                                        },
+                                        "default_architecture": {
+                                            "type": "boolean"
+                                        },
+                                        "hosted": {
+                                            "type": "boolean"
+                                        },
+                                        "original_url": {
+                                            "type": "string",
+                                            "nullable": true
+                                        },
+                                        "download_url": {
+                                            "type": "string"
+                                        },
+                                        "checksum_type": {
+                                            "type": "string",
+                                            "nullable": true
+                                        },
+                                        "checksum": {
+                                            "type": "string",
+                                            "nullable": true
+                                        },
+                                        "created_at": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        }
+                                    },
+                                    "required": [
+                                        "name",
+                                        "architecture",
+                                        "default_architecture",
+                                        "hosted",
+                                        "original_url",
+                                        "download_url",
+                                        "checksum_type",
+                                        "checksum",
+                                        "created_at"
+                                    ]
+                                }
+                            }
+                        },
+                        "required": [
+                            "version",
+                            "status",
+                            "description_markdown",
+                            "created_at",
+                            "providers"
+                        ],
+                        "description": "The newest released version with a file; null if there is none (never in search results)",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "tag",
+                    "username",
+                    "name",
+                    "short_description",
+                    "description_markdown",
+                    "private",
+                    "downloads",
+                    "created_at",
+                    "updated_at",
+                    "current_version"
+                ]
+            },
+            "SearchResult": {
+                "type": "object",
+                "properties": {
+                    "boxes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/VagrantBox"
+                        }
+                    }
+                },
+                "required": ["boxes"]
+            },
+            "VagrantOrganization": {
+                "type": "object",
+                "properties": {
+                    "username": {
+                        "type": "string"
+                    },
+                    "profile_markdown": {
+                        "type": "string"
+                    },
+                    "boxes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/VagrantBox"
+                        }
+                    }
+                },
+                "required": ["username", "profile_markdown", "boxes"]
             }
         }
     },
@@ -3790,6 +3959,221 @@
                         }
                     },
                     "401": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v2/search": {
+            "get": {
+                "operationId": "vagrantSearch",
+                "summary": "Search boxes, as `vagrant cloud search` does",
+                "description": "Boxes the caller can see whose current version (the newest released one with a file) matches. Private boxes need a read token.",
+                "security": [
+                    {},
+                    {
+                        "token": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "required": false,
+                        "description": "Text in the organisation, name or short description",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "provider",
+                        "in": "query",
+                        "required": false,
+                        "description": "Only boxes with this provider",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "architecture",
+                        "in": "query",
+                        "required": false,
+                        "description": "Only boxes with this architecture",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "amd64",
+                                "i386",
+                                "arm",
+                                "arm64",
+                                "ppc64le",
+                                "ppc64",
+                                "mips64le",
+                                "mips64",
+                                "mipsle",
+                                "mips",
+                                "s390x",
+                                "unknown"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "required": false,
+                        "description": "Default downloads",
+                        "schema": {
+                            "type": "string",
+                            "enum": ["downloads", "created", "updated"]
+                        }
+                    },
+                    {
+                        "name": "order",
+                        "in": "query",
+                        "required": false,
+                        "description": "Default desc",
+                        "schema": {
+                            "type": "string",
+                            "enum": ["desc", "asc"]
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "description": "Default 10",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "description": "Default 1",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Matching boxes",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SearchResult"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v2/user/{username}": {
+            "get": {
+                "operationId": "vagrantOrganization",
+                "summary": "An organisation and its boxes, as `vagrant cloud search` reads them",
+                "description": "The boxes the caller can see. 404 for callers who can neither see one of its boxes nor read the organisation.",
+                "security": [
+                    {},
+                    {
+                        "token": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "username",
+                        "in": "path",
+                        "required": true,
+                        "description": "Organisation",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The organisation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VagrantOrganization"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
                         "description": "Error",
                         "content": {
                             "application/json": {

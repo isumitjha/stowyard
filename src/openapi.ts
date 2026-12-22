@@ -136,6 +136,47 @@ const SCHEMAS: Record<string, Schema> = {
             }),
         },
     }),
+    VagrantBox: obj({
+        tag: str,
+        username: str,
+        name: str,
+        short_description: str,
+        description_markdown: str,
+        private: bool,
+        downloads: { type: "integer", description: "Downloads of every version" },
+        created_at: time,
+        updated_at: time,
+        current_version: nullable({
+            ...obj({
+                version: str,
+                status: { type: "string", enum: ["active"] },
+                description_markdown: str,
+                created_at: time,
+                providers: {
+                    type: "array",
+                    items: obj({
+                        name: str,
+                        architecture: { type: "string", enum: [...ARCHITECTURES] },
+                        default_architecture: bool,
+                        hosted: bool,
+                        original_url: nullable(str),
+                        download_url: str,
+                        checksum_type: nullable(str),
+                        checksum: nullable(str),
+                        created_at: time,
+                    }),
+                },
+            }),
+            description:
+                "The newest released version with a file; null if there is none (never in search results)",
+        }),
+    }),
+    SearchResult: list("boxes", ref("VagrantBox")),
+    VagrantOrganization: obj({
+        username: str,
+        profile_markdown: str,
+        boxes: { type: "array", items: ref("VagrantBox") },
+    }),
 };
 
 const errors = (codes: number[]) =>
@@ -279,6 +320,61 @@ export function buildOpenApi(baseUrl: string): Schema {
                     },
                 },
                 ...errors([401]),
+            },
+        },
+    };
+    const search = (name: string, description: string, schema: Schema) => ({
+        name,
+        in: "query",
+        required: false,
+        description,
+        schema,
+    });
+    paths["/api/v2/search"] = {
+        get: {
+            operationId: "vagrantSearch",
+            summary: "Search boxes, as `vagrant cloud search` does",
+            description:
+                "Boxes the caller can see whose current version (the newest released one with a file) matches. Private boxes need a read token.",
+            security: [{}, { token: [] }],
+            parameters: [
+                search("q", "Text in the organisation, name or short description", str),
+                search("provider", "Only boxes with this provider", str),
+                search("architecture", "Only boxes with this architecture", {
+                    type: "string",
+                    enum: [...ARCHITECTURES],
+                }),
+                search("sort", "Default downloads", {
+                    type: "string",
+                    enum: ["downloads", "created", "updated"],
+                }),
+                search("order", "Default desc", { type: "string", enum: ["desc", "asc"] }),
+                search("limit", "Default 10", { ...int, minimum: 1, maximum: 100 }),
+                search("page", "Default 1", { ...int, minimum: 1 }),
+            ],
+            responses: {
+                "200": {
+                    description: "Matching boxes",
+                    content: { "application/json": { schema: ref("SearchResult") } },
+                },
+                ...errors([400, 401, 429]),
+            },
+        },
+    };
+    paths["/api/v2/user/{username}"] = {
+        get: {
+            operationId: "vagrantOrganization",
+            summary: "An organisation and its boxes, as `vagrant cloud search` reads them",
+            description:
+                "The boxes the caller can see. 404 for callers who can neither see one of its boxes nor read the organisation.",
+            security: [{}, { token: [] }],
+            parameters: [named("username", "Organisation")],
+            responses: {
+                "200": {
+                    description: "The organisation",
+                    content: { "application/json": { schema: ref("VagrantOrganization") } },
+                },
+                ...errors([400, 401, 404, 429]),
             },
         },
     };

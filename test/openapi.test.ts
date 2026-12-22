@@ -24,6 +24,8 @@ describe("the API contract", () => {
             "vagrantMetadataShort",
             "downloadBox",
             "vagrantAuthenticate",
+            "vagrantSearch",
+            "vagrantOrganization",
             "uploadChunk",
             "health",
         ]) {

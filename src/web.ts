@@ -20,6 +20,7 @@ import { architecture, providerName } from "./names.ts";
 import { buildOpenApi } from "./openapi.ts";
 import { isChange, OPERATIONS, type Operation } from "./operations.ts";
 import * as pages from "./pages.ts";
+import { organisation, searchBoxes } from "./search.ts";
 import { STYLE } from "./style.ts";
 import { appendChunk } from "./uploads.ts";
 import { VERSION } from "./version.ts";
@@ -299,6 +300,20 @@ export class Web {
                 user: { username: v.principal.name },
                 token: { scope: v.principal.scope },
             });
+        }
+        // `vagrant cloud search`, and the organisation of each box it finds. Like the rest of the
+        // API, they ignore cookies.
+        if (seg[1] === "v2" && seg[2] === "search" && seg.length === 3 && v.method === "GET") {
+            this.ctx.limiter.take("read", ipKey(v.ip));
+            return json(
+                200,
+                searchBoxes(this.ctx, v.bearer ? v.principal : ANONYMOUS, v.url.searchParams),
+            );
+        }
+        if (seg[1] === "v2" && seg[2] === "user" && seg.length === 4 && v.method === "GET") {
+            this.ctx.limiter.take("read", ipKey(v.ip));
+            const who = v.bearer ? v.principal : ANONYMOUS;
+            return json(200, organisation(this.ctx, who, seg[3] as string));
         }
         if (
             seg[1] === "v1" &&

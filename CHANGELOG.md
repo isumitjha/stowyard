@@ -4,6 +4,10 @@ Notable changes to this project. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Added
+
+- `GET /api/v2/search` and `GET /api/v2/user/:name` for `vagrant cloud search`: the boxes the caller can see, matched on organisation, name or short description, filtered by provider and architecture, sorted by downloads, creation or update, and paged, and the organisation of each. Each box comes with its current version (the newest released one with a file) in the old registry's format.
+
 ## [0.1.0]
 
 ### Added
