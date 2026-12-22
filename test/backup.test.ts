@@ -1,9 +1,9 @@
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { openApp } from "../src/app.ts";
 import { OPERATOR } from "../src/auth.ts";
-import { backup, inspect, restore, takeLease } from "../src/backup.ts";
+import { backup, inspect, inspectBackup, isEncrypted, restore, takeLease } from "../src/backup.ts";
 import { Db } from "../src/db.ts";
 import { BASE, sha256, tempDir } from "./helpers.ts";
 
@@ -75,6 +75,58 @@ describe("backup and restore", () => {
         });
         expect(versions(new Db(r.saved as string))).toHaveLength(2);
         back.db.close();
+    });
+
+    it("encrypts a backup with STOWYARD_BACKUP_KEY and restores it only with that key", async () => {
+        const dir = tempDir();
+        const { app, dbPath, call } = seeded(dir);
+        await call("createOrg", { name: "secret-org" });
+        await call("createBox", { org: "secret-org", name: "internal-box" });
+        const key = "correct horse battery staple";
+        const scratch = tempDir();
+        const file = join(dir, "backup.sealed");
+        const r = backup(app.db, file, { key, scratch });
+        expect(r).toMatchObject({ encrypted: true, summary: { orgs: 1, boxes: 1 } });
+        expect(isEncrypted(file)).toBe(true);
+        expect(statSync(file).mode & 0o777).toBe(0o600);
+        const bytes = readFileSync(file);
+        expect(bytes.subarray(0, 27).toString()).toBe("stowyard encrypted backup 1");
+        for (const text of ["SQLite format 3", "secret-org", "internal-box"])
+            expect(bytes.includes(text)).toBe(false);
+        // The unencrypted copy is made in the scratch directory and removed.
+        expect(readdirSync(scratch)).toEqual([]);
+        expect(() => backup(app.db, file, { key, scratch })).toThrow(/already exists/);
+
+        expect(inspectBackup(file, key, scratch)).toMatchObject({ orgs: 1, boxes: 1 });
+        expect(() => inspectBackup(file, null, scratch)).toThrow(/is encrypted/);
+        expect(() => inspectBackup(file, "a different key entirely", scratch)).toThrow(
+            /could not be decrypted/,
+        );
+        const tampered = join(dir, "tampered.sealed");
+        const copy = Buffer.from(bytes);
+        copy[copy.length - 100] = (copy[copy.length - 100] as number) ^ 1;
+        writeFileSync(tampered, copy);
+        expect(() => inspectBackup(tampered, key, scratch)).toThrow(/could not be decrypted/);
+        writeFileSync(tampered, bytes.subarray(0, 40));
+        expect(() => inspectBackup(tampered, key, scratch)).toThrow(/could not be decrypted/);
+        expect(readdirSync(scratch)).toEqual([]);
+
+        await call("createOrg", { name: "later" });
+        app.db.close();
+        expect(() => restore(dbPath, file, Date.now(), (p) => new Db(p))).toThrow(/is encrypted/);
+        restore(dbPath, file, Date.now(), (p) => new Db(p), key);
+        const back = new Db(dbPath);
+        expect(back.all("SELECT name FROM orgs")).toEqual([{ name: "secret-org" }]);
+        back.close();
+        expect(readdirSync(dir).filter((f) => f.startsWith("backup-"))).toEqual([]);
+
+        // Backups made before the key was set still restore.
+        const plainFile = join(dir, "plain.db");
+        const db = new Db(dbPath);
+        backup(db, plainFile);
+        db.close();
+        expect(isEncrypted(plainFile)).toBe(false);
+        expect(restore(dbPath, plainFile, Date.now(), (p) => new Db(p), key).summary.orgs).toBe(1);
     });
 
     it("refuses files that are not stowyard databases, and a database a server is using", async () => {
