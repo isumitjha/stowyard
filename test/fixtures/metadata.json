@@ -1,0 +1,53 @@
+{
+    "name": "acme/base",
+    "description": "Debian 13 with the Acme agent installed.",
+    "short_description": "Acme base image",
+    "versions": [
+        {
+            "version": "1.10.0",
+            "status": "active",
+            "description_markdown": "Kernel update",
+            "providers": [
+                {
+                    "name": "libvirt",
+                    "url": "https://boxes.example.com/acme/boxes/base/versions/1.10.0/providers/libvirt/amd64/vagrant.box",
+                    "checksum_type": "sha256",
+                    "checksum": "790a6aac7adb5bef6da821e807c47caf0def7e504b9dc03bd9cf3f06f8eba08f",
+                    "architecture": "amd64",
+                    "default_architecture": true
+                },
+                {
+                    "name": "virtualbox",
+                    "url": "https://boxes.example.com/acme/boxes/base/versions/1.10.0/providers/virtualbox/amd64/vagrant.box",
+                    "checksum_type": "sha256",
+                    "checksum": "53a91f473fb40559d66fe8487d499f013e5460674e56aa130412de00354f7d19",
+                    "architecture": "amd64",
+                    "default_architecture": true
+                },
+                {
+                    "name": "virtualbox",
+                    "url": "https://boxes.example.com/acme/boxes/base/versions/1.10.0/providers/virtualbox/arm64/vagrant.box",
+                    "checksum_type": "sha256",
+                    "checksum": "6eb3301ba53402c5c9aad108781148a906df7012b70cb2e33bbc8ea829200d03",
+                    "architecture": "arm64",
+                    "default_architecture": false
+                }
+            ]
+        },
+        {
+            "version": "1.9.0",
+            "status": "active",
+            "description_markdown": "",
+            "providers": [
+                {
+                    "name": "virtualbox",
+                    "url": "https://boxes.example.com/acme/boxes/base/versions/1.9.0/providers/virtualbox/unknown/vagrant.box",
+                    "checksum_type": "sha256",
+                    "checksum": "01ff9bb3b6a17699418018d6daff01f9793811dad5fe8537bcbde6d6d4f42fd9",
+                    "architecture": "unknown",
+                    "default_architecture": true
+                }
+            ]
+        }
+    ]
+}

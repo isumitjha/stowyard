@@ -1,0 +1,170 @@
+{
+    "created_at": "2026-10-20T14:19:59.842Z",
+    "updated_at": "2026-10-20T14:19:59.842Z",
+    "tag": "acme/base",
+    "name": "base",
+    "short_description": "Acme base image",
+    "description_html": "<p>Debian with the Acme agent.</p>\n",
+    "username": "acme",
+    "description_markdown": "Debian with the Acme agent.",
+    "private": false,
+    "downloads": 1234,
+    "current_version": {
+        "version": "1.2.3",
+        "status": "active",
+        "description_html": "<p>Kernel update</p>\n",
+        "description_markdown": "Kernel update",
+        "created_at": "2026-10-20T14:19:59.842Z",
+        "updated_at": "2026-10-20T14:19:59.842Z",
+        "number": "1.2.3",
+        "release_url": "https://vagrantcloud.com/api/v2/box/acme/base/version/1.2.3/release",
+        "revoke_url": "https://vagrantcloud.com/api/v2/box/acme/base/version/1.2.3/revoke",
+        "providers": [
+            {
+                "name": "virtualbox",
+                "hosted": true,
+                "hosted_token": null,
+                "original_url": null,
+                "created_at": "2026-10-20T14:19:59.842Z",
+                "updated_at": "2026-10-20T14:19:59.842Z",
+                "download_url": "https://vagrantcloud.com/acme/boxes/base/versions/1.2.3/providers/virtualbox/amd64/vagrant.box",
+                "checksum": "cc6e7d68972ac4c218a8a373996fef147ae059aeb2d2c839e55f1506ce227733",
+                "checksum_type": "sha256",
+                "architecture": "amd64",
+                "default_architecture": true
+            },
+            {
+                "name": "virtualbox",
+                "hosted": true,
+                "hosted_token": null,
+                "original_url": null,
+                "created_at": "2026-10-20T14:19:59.842Z",
+                "updated_at": "2026-10-20T14:19:59.842Z",
+                "download_url": "https://vagrantcloud.com/acme/boxes/base/versions/1.2.3/providers/virtualbox/arm64/vagrant.box",
+                "checksum": "5f6e1566b8bf181c46d78be0b61564d4",
+                "checksum_type": "md5",
+                "architecture": "arm64",
+                "default_architecture": false
+            },
+            {
+                "name": "libvirt",
+                "hosted": true,
+                "hosted_token": null,
+                "original_url": null,
+                "created_at": "2026-10-20T14:19:59.842Z",
+                "updated_at": "2026-10-20T14:19:59.842Z",
+                "download_url": "https://vagrantcloud.com/acme/boxes/base/versions/1.2.3/providers/libvirt/unknown/vagrant.box",
+                "checksum": null,
+                "checksum_type": null,
+                "architecture": "unknown",
+                "default_architecture": true
+            }
+        ]
+    },
+    "versions": [
+        {
+            "version": "1.2.3",
+            "status": "active",
+            "description_html": "<p>Kernel update</p>\n",
+            "description_markdown": "Kernel update",
+            "created_at": "2026-10-20T14:19:59.842Z",
+            "updated_at": "2026-10-20T14:19:59.842Z",
+            "number": "1.2.3",
+            "release_url": "https://vagrantcloud.com/api/v2/box/acme/base/version/1.2.3/release",
+            "revoke_url": "https://vagrantcloud.com/api/v2/box/acme/base/version/1.2.3/revoke",
+            "providers": [
+                {
+                    "name": "virtualbox",
+                    "hosted": true,
+                    "hosted_token": null,
+                    "original_url": null,
+                    "created_at": "2026-10-20T14:19:59.842Z",
+                    "updated_at": "2026-10-20T14:19:59.842Z",
+                    "download_url": "https://vagrantcloud.com/acme/boxes/base/versions/1.2.3/providers/virtualbox/amd64/vagrant.box",
+                    "checksum": "cc6e7d68972ac4c218a8a373996fef147ae059aeb2d2c839e55f1506ce227733",
+                    "checksum_type": "sha256",
+                    "architecture": "amd64",
+                    "default_architecture": true
+                },
+                {
+                    "name": "virtualbox",
+                    "hosted": true,
+                    "hosted_token": null,
+                    "original_url": null,
+                    "created_at": "2026-10-20T14:19:59.842Z",
+                    "updated_at": "2026-10-20T14:19:59.842Z",
+                    "download_url": "https://vagrantcloud.com/acme/boxes/base/versions/1.2.3/providers/virtualbox/arm64/vagrant.box",
+                    "checksum": "5f6e1566b8bf181c46d78be0b61564d4",
+                    "checksum_type": "md5",
+                    "architecture": "arm64",
+                    "default_architecture": false
+                },
+                {
+                    "name": "libvirt",
+                    "hosted": true,
+                    "hosted_token": null,
+                    "original_url": null,
+                    "created_at": "2026-10-20T14:19:59.842Z",
+                    "updated_at": "2026-10-20T14:19:59.842Z",
+                    "download_url": "https://vagrantcloud.com/acme/boxes/base/versions/1.2.3/providers/libvirt/unknown/vagrant.box",
+                    "checksum": null,
+                    "checksum_type": null,
+                    "architecture": "unknown",
+                    "default_architecture": true
+                }
+            ]
+        },
+        {
+            "version": "1.1.0",
+            "status": "revoked",
+            "description_html": "",
+            "description_markdown": "",
+            "created_at": "2026-10-20T14:19:59.842Z",
+            "updated_at": "2026-10-20T14:19:59.842Z",
+            "number": "1.1.0",
+            "release_url": "https://vagrantcloud.com/api/v2/box/acme/base/version/1.1.0/release",
+            "revoke_url": "https://vagrantcloud.com/api/v2/box/acme/base/version/1.1.0/revoke",
+            "providers": [
+                {
+                    "name": "virtualbox",
+                    "hosted": true,
+                    "hosted_token": null,
+                    "original_url": null,
+                    "created_at": "2026-10-20T14:19:59.842Z",
+                    "updated_at": "2026-10-20T14:19:59.842Z",
+                    "download_url": "https://vagrantcloud.com/acme/boxes/base/versions/1.1.0/providers/virtualbox/unknown/vagrant.box",
+                    "checksum": "40918654abb11d51c8262653b31845e83d85e5b3",
+                    "checksum_type": "sha1",
+                    "architecture": "unknown",
+                    "default_architecture": true
+                }
+            ]
+        },
+        {
+            "version": "latest",
+            "status": "active",
+            "description_html": "",
+            "description_markdown": "",
+            "created_at": "2026-10-20T14:19:59.842Z",
+            "updated_at": "2026-10-20T14:19:59.842Z",
+            "number": "latest",
+            "release_url": "https://vagrantcloud.com/api/v2/box/acme/base/version/latest/release",
+            "revoke_url": "https://vagrantcloud.com/api/v2/box/acme/base/version/latest/revoke",
+            "providers": [
+                {
+                    "name": "virtualbox",
+                    "hosted": true,
+                    "hosted_token": null,
+                    "original_url": null,
+                    "created_at": "2026-10-20T14:19:59.842Z",
+                    "updated_at": "2026-10-20T14:19:59.842Z",
+                    "download_url": "https://vagrantcloud.com/acme/boxes/base/versions/latest/providers/virtualbox/amd64/vagrant.box",
+                    "checksum": "12e150ffb84257a7614c7c69e5db4e58a0d8def5bd3c726a2b6f7e8621ac9a94",
+                    "checksum_type": "sha256",
+                    "architecture": "amd64",
+                    "default_architecture": true
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,52 @@
+# Self-hosting stowyard with Docker Compose.
+#
+# 1. Set STOWYARD_BASE_URL below to the address the Vagrant CLI will use. It must be the same
+#    host as VAGRANT_SERVER_URL, or the CLI won't send tokens for private boxes.
+# 2. docker compose up -d
+# 3. Create an organisation and an admin token:
+#      docker compose exec stowyard node dist/bin.js create-org --name acme --yes
+#      docker compose exec stowyard node dist/bin.js create-token --name admin --scope admin --yes
+#
+# Put a reverse proxy that serves HTTPS in front of port 8080, and let it pass request bodies of
+# at least the upload chunk size (64 MB by default) without buffering whole uploads.
+services:
+  stowyard:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      STOWYARD_BASE_URL: https://boxes.example.com
+      # The reverse proxy sets X-Forwarded-For; without this every client shares its address
+      # and its rate limits.
+      STOWYARD_TRUST_PROXY: "1"
+      STOWYARD_MAX_BOX_SIZE: 16G
+      # To keep box files in an S3-compatible bucket instead of the volume, uncomment these and
+      # put the keys in the two files named under secrets.
+      # STOWYARD_STORAGE: s3
+      # STOWYARD_S3_ENDPOINT: https://s3.eu-west-1.amazonaws.com
+      # STOWYARD_S3_BUCKET: my-boxes
+      # STOWYARD_S3_REGION: eu-west-1
+      # STOWYARD_S3_ACCESS_KEY_ID_FILE: /run/secrets/s3-access-key-id
+      # STOWYARD_S3_SECRET_ACCESS_KEY_FILE: /run/secrets/s3-secret-access-key
+    # secrets:
+    #   - s3-access-key-id
+    #   - s3-secret-access-key
+    volumes:
+      - stowyard-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+# secrets:
+#   s3-access-key-id:
+#     file: ./s3-access-key-id.txt
+#   s3-secret-access-key:
+#     file: ./s3-secret-access-key.txt
+
+volumes:
+  stowyard-data:

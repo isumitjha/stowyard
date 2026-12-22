@@ -1,0 +1,66 @@
+{
+    "created_at": "2026-10-20T14:19:59.842Z",
+    "updated_at": "2026-10-20T14:19:59.842Z",
+    "tag": "acme/tools",
+    "name": "tools",
+    "short_description": "Build tools",
+    "description_html": "<p>Private toolchain box.</p>\n",
+    "username": "acme",
+    "description_markdown": "Private toolchain box.",
+    "private": true,
+    "downloads": 1234,
+    "current_version": {
+        "version": "0.1.0",
+        "status": "active",
+        "description_html": "",
+        "description_markdown": "",
+        "created_at": "2026-10-20T14:19:59.842Z",
+        "updated_at": "2026-10-20T14:19:59.842Z",
+        "number": "0.1.0",
+        "release_url": "https://vagrantcloud.com/api/v2/box/acme/tools/version/0.1.0/release",
+        "revoke_url": "https://vagrantcloud.com/api/v2/box/acme/tools/version/0.1.0/revoke",
+        "providers": [
+            {
+                "name": "hyperv",
+                "hosted": true,
+                "hosted_token": null,
+                "original_url": null,
+                "created_at": "2026-10-20T14:19:59.842Z",
+                "updated_at": "2026-10-20T14:19:59.842Z",
+                "download_url": "https://vagrantcloud.com/acme/boxes/tools/versions/0.1.0/providers/hyperv/amd64/vagrant.box",
+                "checksum": "484ada0c17d46b5b59d12cbc012f3bfa0272ffbe7ec068fcf6a7ec234587df960103bcf92a3f23c04054afb3bb98da0e8010d298a0a0c95aefb5c2dd31958f28",
+                "checksum_type": "sha512",
+                "architecture": "amd64",
+                "default_architecture": true
+            }
+        ]
+    },
+    "versions": [
+        {
+            "version": "0.1.0",
+            "status": "active",
+            "description_html": "",
+            "description_markdown": "",
+            "created_at": "2026-10-20T14:19:59.842Z",
+            "updated_at": "2026-10-20T14:19:59.842Z",
+            "number": "0.1.0",
+            "release_url": "https://vagrantcloud.com/api/v2/box/acme/tools/version/0.1.0/release",
+            "revoke_url": "https://vagrantcloud.com/api/v2/box/acme/tools/version/0.1.0/revoke",
+            "providers": [
+                {
+                    "name": "hyperv",
+                    "hosted": true,
+                    "hosted_token": null,
+                    "original_url": null,
+                    "created_at": "2026-10-20T14:19:59.842Z",
+                    "updated_at": "2026-10-20T14:19:59.842Z",
+                    "download_url": "https://vagrantcloud.com/acme/boxes/tools/versions/0.1.0/providers/hyperv/amd64/vagrant.box",
+                    "checksum": "484ada0c17d46b5b59d12cbc012f3bfa0272ffbe7ec068fcf6a7ec234587df960103bcf92a3f23c04054afb3bb98da0e8010d298a0a0c95aefb5c2dd31958f28",
+                    "checksum_type": "sha512",
+                    "architecture": "amd64",
+                    "default_architecture": true
+                }
+            ]
+        }
+    ]
+}
