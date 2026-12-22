@@ -8,7 +8,7 @@ HashiCorp is shutting down HCP Vagrant and the public box registry behind it: no
 
 ## What works today
 
-- **The registry the Vagrant CLI expects.** `vagrant box add owner/name`, `config.vm.box`, `--box-version` constraints, `vagrant box outdated` and `vagrant box update`, multiple providers and architectures per version, checksums the CLI verifies, and private boxes behind a token. Older CLIs (before 2.4) get only the default architecture of each provider, as the old registry served them.
+- **The registry the Vagrant CLI expects.** `vagrant box add owner/name`, `config.vm.box`, `--box-version` constraints, `vagrant box outdated` and `vagrant box update`, `vagrant cloud search`, multiple providers and architectures per version, checksums the CLI verifies, and private boxes behind a token. Older CLIs (before 2.4) get only the default architecture of each provider, as the old registry served them.
 - **Catalog.** Organisations (the `owner` part), boxes with short and long descriptions, versions that are released or revoked, providers per architecture with a default architecture, files you upload or URLs elsewhere. Versions are ordered exactly as the CLI orders them (RubyGems version rules: `1.10.0` is newer than `1.9.0`).
 - **Tokens with scopes.** `read` downloads private boxes, `upload` also publishes, `admin` also deletes and manages tokens; any token can be limited to one organisation and given an expiry date. Boxes are private unless you make them public.
 - **Uploads** in resumable chunks, checked against a SHA-256 or SHA-512 you declare, with a size limit and a free-disk check. `stowyard push` does it in one command and picks up where it stopped.
@@ -126,6 +126,7 @@ stowyard implements what the CLI's own source does (read at Vagrant 2.4.10.dev, 
 | `Authorization: Bearer TOKEN` added only when the URL's host is the server's host; token from `VAGRANT_CLOUD_TOKEN`, the stored login token, or `ATLAS_TOKEN` | `plugins/commands/cloud/auth/middleware/add_downloader_authentication.rb`, `plugins/commands/cloud/client/client.rb` | Bearer tokens; download links on the same host |
 | `access_token=` in the URL only when `VAGRANT_SERVER_ACCESS_TOKEN_BY_URL` is set | `plugins/commands/cloud/auth/middleware/add_authentication.rb` | Refused (tokens in URLs leak into logs) |
 | `vagrant cloud auth login --token` and `whoami` call `GET /api/v2/authenticate` | [hashicorp/vagrant_cloud](https://github.com/hashicorp/vagrant_cloud) `lib/vagrant_cloud/client.rb` (`authentication_token_validate`) | Answers with the token's name |
+| `vagrant cloud search QUERY` calls `GET /api/v2/search` with `q` and any of `architecture`, `provider`, `sort`, `order`, `limit` and `page`, then `GET /api/v2/user/:name` for the organisation of each box found, and prints each box's `tag` and `downloads` and the `version`, provider `name`s and `architecture`s of its `current_version`. A box field the client doesn't know fails the search | `plugins/commands/cloud/search.rb`, `plugins/commands/cloud/util.rb` (`format_search_results`); [hashicorp/vagrant_cloud](https://github.com/hashicorp/vagrant_cloud) 3.1 `lib/vagrant_cloud/client.rb` (`search`, `organization_get`), `lib/vagrant_cloud/response/search.rb` (`reload_boxes`), `lib/vagrant_cloud/box.rb` | Boxes the caller can see whose newest released version matches, with only the old registry's box fields; organisations answer with the boxes the caller can see |
 | Private boxes answer 404 without a token, so nobody learns they exist | [Private boxes](https://github.com/hashicorp/vagrant/blob/main/docs/content/vagrant-cloud/boxes/private.mdx) | 404 everywhere: metadata, downloads, API, pages |
 
 ## Settings
@@ -178,7 +179,7 @@ A backup holds the catalog and the token hashes: organisations, boxes, versions,
 | Release and revoke versions | yes | yes |
 | `vagrant cloud auth login --token`, `whoami` | yes | yes |
 | `vagrant cloud publish`, `box`, `version`, `provider` commands, Packer's upload post-processor | yes | not yet: use `stowyard push` or the API |
-| `vagrant cloud search` | yes | not yet: the web UI and `GET /api/v1/boxes?q=` search |
+| `vagrant cloud search` | yes | yes |
 | User accounts, passwords, two-factor sign-in, collaborators | yes | no: tokens per organisation |
 | Download counts | yes | yes, per provider |
 | Box files hosted for you | yes | on your disk or bucket |
@@ -208,7 +209,7 @@ npm ci
 npm run check   # lint, typecheck, tests and build
 ```
 
-The tests run the server's handler directly and over Node's HTTP parser on an in-memory socket, without binding a port. They cover the metadata document field by field against a fixture derived from the CLI's source, version ordering and constraints, which file the CLI would pick on each host architecture, token scopes and private-box denial on every route, uploads (resume, checksum mismatch, size and disk limits), byte ranges, path traversal in every name, the S3 adapter against AWS's signature examples and a fake bucket, the importers (dry run, checksum failure, rate limits, resuming a dropped download, token scoping, private addresses) against recorded-shape fixtures, packing and reading boxes with the system `tar`, backup and restore, the pages and the CLI.
+The tests run the server's handler directly and over Node's HTTP parser on an in-memory socket, without binding a port. They cover the metadata document field by field against a fixture derived from the CLI's source, version ordering and constraints, which file the CLI would pick on each host architecture, search results as `vagrant cloud search` prints them, token scopes and private-box denial on every route, uploads (resume, checksum mismatch, size and disk limits), byte ranges, path traversal in every name, the S3 adapter against AWS's signature examples and a fake bucket, the importers (dry run, checksum failure, rate limits, resuming a dropped download, token scoping, private addresses) against recorded-shape fixtures, packing and reading boxes with the system `tar`, backup and restore, the pages and the CLI.
 
 ## Trademarks
 
