@@ -11,6 +11,7 @@ import { Db } from "./db.ts";
 import { importBoxFiles, importVagrantHome } from "./importer/local.ts";
 import { nodeTransport, Pacer, type Transport } from "./importer/net.ts";
 import { DEFAULT_API, type ImportSummary, importVagrantCloud } from "./importer/vagrant-cloud.ts";
+import { McpServer, serveStdio } from "./mcp.ts";
 import { architecture, providerName, splitTag, versionName } from "./names.ts";
 import { listen } from "./node.ts";
 import { buildOpenApi } from "./openapi.ts";
@@ -54,6 +55,11 @@ Importing (dry runs unless --yes):
                                         .box files, or folders of them
   stowyard import vagrant-home [DIR] [--org ORG] [--yes]
                                         boxes installed under ~/.vagrant.d/boxes
+
+Agents:
+  stowyard mcp [--allow-changes]        an MCP server on stdin and stdout, read-only unless
+                                        --allow-changes; changes are dry runs unless a call
+                                        sets dryRun to false
 
 API (every operation of the JSON API; "stowyard ops" lists them):
   stowyard create-org --name acme --yes
@@ -441,6 +447,18 @@ export async function main(args: string[], io: Io): Promise<number> {
                 config.backupKey,
             );
             io.out(`${JSON.stringify(r, null, 2)}\n`);
+            return 0;
+        }
+        if (command === "mcp") {
+            const { client: c, close } = client(io);
+            try {
+                const server = new McpServer(c, {
+                    allowChanges: flag(p, "allow-changes") === "true",
+                });
+                await serveStdio(server, process.stdin, process.stdout);
+            } finally {
+                close();
+            }
             return 0;
         }
         if (command === "import") return await runImport(p, io);

@@ -14,7 +14,7 @@ HashiCorp is shutting down HCP Vagrant and the public box registry behind it: no
 - **Uploads** in resumable chunks, checked against a SHA-256 or SHA-512 you declare, with a size limit and a free-disk check. `stowyard push` does it in one command and picks up where it stopped.
 - **Storage** on local disk (downloads support byte ranges, so the CLI resumes them) or in any S3-compatible bucket (downloads redirect to short-lived signed URLs).
 - **Import** from the Vagrant Cloud API (every version, provider and architecture, each file checked against its published checksum), from a folder of `.box` files, or from the boxes already installed in `~/.vagrant.d/boxes`. Dry run by default, rate-limited, and a rerun resumes.
-- **API first.** A JSON API described in [`openapi.json`](openapi.json); the `stowyard` CLI's commands are generated from the same table of operations, and every change can run as a dry run.
+- **API first.** A JSON API described in [`openapi.json`](openapi.json); the `stowyard` CLI's commands and the tools of its MCP server for agents (read-only by default) are generated from the same table of operations, and every change can run as a dry run.
 - **A small web UI**: browse boxes and versions, copy the `vagrant box add` command, release and revoke versions, create and revoke tokens. No JavaScript, light and dark, works on a phone.
 - **Operations.** One process, one SQLite file, `stowyard backup` (encrypted if you set a key) and `stowyard restore`, `/healthz`, rate limits, a Dockerfile and a compose example. No telemetry, no third-party scripts, styles or fonts.
 
@@ -144,7 +144,7 @@ stowyard implements what the CLI's own source does (read at Vagrant 2.4.10.dev, 
 | `STOWYARD_S3_ACCESS_KEY_ID`, `STOWYARD_S3_SECRET_ACCESS_KEY` | – | Keys; each also accepts `_FILE` (a path to a file holding the value, for container secrets). |
 | `STOWYARD_S3_PREFIX`, `STOWYARD_S3_PATH_STYLE` | empty, on | Key prefix, and `bucket` in the path (on) or in the host name (off). |
 | `STOWYARD_BACKUP_KEY` (or `STOWYARD_BACKUP_KEY_FILE`) | – | Encrypts every backup; see [Backups](#backups). |
-| `STOWYARD_URL`, `STOWYARD_TOKEN` (or `STOWYARD_TOKEN_FILE`) | – | For the CLI: work on a server through its API instead of the local database. |
+| `STOWYARD_URL`, `STOWYARD_TOKEN` (or `STOWYARD_TOKEN_FILE`) | – | For the CLI and the MCP server: work on a server through its API instead of the local database. |
 
 With S3 storage, uploads still pass through `staging/` on the server's disk while they are checked, so it needs room for the uploads in progress.
 
@@ -187,7 +187,7 @@ To keep backups unreadable where you store them (a bucket, another machine), set
 | Download counts | yes | yes, per provider |
 | Box files hosted for you | yes | on your disk or bucket |
 | Encrypted backups | – | yes, with `STOWYARD_BACKUP_KEY` |
-| An MCP server for agents | – | not yet |
+| An MCP server for agents | – | yes, read-only by default |
 
 ## The API and the CLI
 
@@ -202,6 +202,17 @@ stowyard revoke-token --id 4 --yes
 
 On the server, commands work on the local database as the operator. Elsewhere, set `STOWYARD_URL` and `STOWYARD_TOKEN`.
 
+### MCP server
+
+`stowyard mcp` serves the same operations as tools to an agent, as an MCP server on stdin and stdout:
+
+```sh
+STOWYARD_URL=https://boxes.example.com STOWYARD_TOKEN=sy_... stowyard mcp   # sees what the token sees
+stowyard mcp --allow-changes                                                # also offers changes
+```
+
+Without `--allow-changes` it offers only the operations that read. With it, every change is still a dry run unless the call sets `dryRun` to `false`. Arguments that are not in a tool's input schema, or don't match its types and allowed values, are refused before anything is sent. Token management and uploads are never offered: tokens are secrets, and box files go up with `stowyard push`. Run on the server without `STOWYARD_URL`, it works on the local database as the operator, who can see and change everything; give an agent a `read` token limited to one organisation instead.
+
 ## How it is built
 
 TypeScript on Node.js, with no runtime dependencies: `node:sqlite` for the database, `node:http` for the server, and the S3 signing (AWS Signature Version 4) and the `.box` (tar) handling written here. Pages are rendered on the server with one stylesheet.
@@ -213,7 +224,7 @@ npm ci
 npm run check   # lint, typecheck, tests and build
 ```
 
-The tests run the server's handler directly and over Node's HTTP parser on an in-memory socket, without binding a port. They cover the metadata document field by field against a fixture derived from the CLI's source, version ordering and constraints, which file the CLI would pick on each host architecture, search results as `vagrant cloud search` prints them, token scopes and private-box denial on every route, uploads (resume, checksum mismatch, size and disk limits), byte ranges, path traversal in every name, the S3 adapter against AWS's signature examples and a fake bucket, the importers (dry run, checksum failure, rate limits, resuming a dropped download, token scoping, private addresses) against recorded-shape fixtures, packing and reading boxes with the system `tar`, backup and restore (encrypted too, with wrong keys and damaged files), the pages and the CLI.
+The tests run the server's handler directly and over Node's HTTP parser on an in-memory socket, without binding a port. They cover the metadata document field by field against a fixture derived from the CLI's source, version ordering and constraints, which file the CLI would pick on each host architecture, search results as `vagrant cloud search` prints them, token scopes and private-box denial on every route, uploads (resume, checksum mismatch, size and disk limits), byte ranges, path traversal in every name, the S3 adapter against AWS's signature examples and a fake bucket, the importers (dry run, checksum failure, rate limits, resuming a dropped download, token scoping, private addresses) against recorded-shape fixtures, packing and reading boxes with the system `tar`, backup and restore (encrypted too, with wrong keys and damaged files), the pages, the CLI and the MCP server.
 
 ## Trademarks
 
