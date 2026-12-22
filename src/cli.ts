@@ -4,7 +4,7 @@ import { open } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { type App, openApp } from "./app.ts";
-import { BackupError, backup, inspect, releaseLease, restore, takeLease } from "./backup.ts";
+import { BackupError, backup, inspectBackup, releaseLease, restore, takeLease } from "./backup.ts";
 import { type Client, HttpClient, LocalClient } from "./client.ts";
 import { ConfigError, loadConfig, parseBytes } from "./config.ts";
 import { Db } from "./db.ts";
@@ -36,7 +36,8 @@ const HELP = `stowyard ${VERSION}: a box registry you host yourself, for the Vag
 
 Server:
   stowyard serve                        run the server (settings come from the environment)
-  stowyard backup FILE                  copy the database to FILE (safe while the server runs)
+  stowyard backup FILE                  copy the database to FILE (safe while the server runs),
+                                        encrypted when STOWYARD_BACKUP_KEY is set
   stowyard restore FILE [--yes]         replace the database with a backup (server stopped)
   stowyard openapi                      print the OpenAPI document
 
@@ -405,7 +406,13 @@ export async function main(args: string[], io: Io): Promise<number> {
             const config = loadConfig(io.env);
             const db = new Db(config.dbPath);
             try {
-                const r = backup(db, file);
+                const r = backup(
+                    db,
+                    file,
+                    config.backupKey === null
+                        ? undefined
+                        : { key: config.backupKey, scratch: config.dataDir },
+                );
                 io.out(`${JSON.stringify(r, null, 2)}\n`);
                 io.err(
                     "This copies the database. Back up the box files (STOWYARD_DATA_DIR/blobs or your bucket) separately.\n",
@@ -419,12 +426,20 @@ export async function main(args: string[], io: Io): Promise<number> {
             const file = p.positional[1];
             if (!file) throw new ConfigError("usage: stowyard restore FILE [--yes]");
             const config = loadConfig(io.env);
+            mkdirSync(config.dataDir, { recursive: true, mode: 0o700 });
             if (!yes(p)) {
-                io.out(`${JSON.stringify({ wouldRestore: inspect(file) }, null, 2)}\n`);
+                const summary = inspectBackup(file, config.backupKey, config.dataDir);
+                io.out(`${JSON.stringify({ wouldRestore: summary }, null, 2)}\n`);
                 io.err("Dry run: nothing was changed. Stop the server, then rerun with --yes.\n");
                 return 0;
             }
-            const r = restore(config.dbPath, file, Date.now(), (path) => new Db(path));
+            const r = restore(
+                config.dbPath,
+                file,
+                Date.now(),
+                (path) => new Db(path),
+                config.backupKey,
+            );
             io.out(`${JSON.stringify(r, null, 2)}\n`);
             return 0;
         }

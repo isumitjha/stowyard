@@ -112,6 +112,28 @@ describe("the stowyard command", () => {
         expect(restore.err).toContain("Dry run");
     });
 
+    it("encrypts backups when STOWYARD_BACKUP_KEY or STOWYARD_BACKUP_KEY_FILE is set", async () => {
+        const keyFile = join(tempDir(), "key");
+        writeFileSync(keyFile, "0123456789abcdef0123456789abcdef\n");
+        const { run, dataDir } = cli({ STOWYARD_BACKUP_KEY_FILE: keyFile });
+        await run("create-org", "--name", "acme", "--yes");
+        const file = join(tempDir(), "backup.sealed");
+        const r = await run("backup", file);
+        expect(JSON.parse(r.out)).toMatchObject({ encrypted: true, summary: { orgs: 1 } });
+        expect(readFileSync(file).includes("acme")).toBe(false);
+        expect(JSON.parse((await run("restore", file)).out).wouldRestore.orgs).toBe(1);
+        const keyless = await main(["restore", file], {
+            env: { STOWYARD_DATA_DIR: dataDir },
+            out: () => {},
+            err: (t) => {
+                expect(t).toContain("STOWYARD_BACKUP_KEY");
+            },
+        });
+        expect(keyless).toBe(1);
+        const short = await cli({ STOWYARD_BACKUP_KEY: "too short" }).run("backup", file);
+        expect([short.code, short.err]).toEqual([1, expect.stringContaining("at least 16")]);
+    });
+
     it("explains configuration mistakes instead of crashing", async () => {
         const { run } = cli({ STOWYARD_BASE_URL: "https://boxes.example.com/sub" });
         const r = await run("list-orgs");

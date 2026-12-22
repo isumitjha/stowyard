@@ -16,6 +16,8 @@ export interface Config {
     minFreeBytes: number;
     /** null keeps box files on local disk under dataDir/blobs. */
     s3: S3Config | null;
+    /** Encrypts every backup, and decrypts encrypted ones on restore. */
+    backupKey: string | null;
 }
 
 export class ConfigError extends Error {}
@@ -104,5 +106,17 @@ export function loadConfig(env: Env): Config {
         maxBoxBytes: parseBytes("STOWYARD_MAX_BOX_SIZE", env.STOWYARD_MAX_BOX_SIZE || "16G"),
         minFreeBytes: parseBytes("STOWYARD_MIN_FREE_SPACE", env.STOWYARD_MIN_FREE_SPACE || "2G"),
         s3: s3Config(env),
+        backupKey: backupKey(env),
     };
+}
+
+function backupKey(env: Env): string | null {
+    const key = secret(env, "STOWYARD_BACKUP_KEY");
+    if (key === undefined) return null;
+    if (key.length < 16) {
+        throw new ConfigError(
+            "STOWYARD_BACKUP_KEY must be at least 16 characters; `openssl rand -base64 32` makes one",
+        );
+    }
+    return key;
 }

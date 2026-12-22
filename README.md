@@ -16,7 +16,7 @@ HashiCorp is shutting down HCP Vagrant and the public box registry behind it: no
 - **Import** from the Vagrant Cloud API (every version, provider and architecture, each file checked against its published checksum), from a folder of `.box` files, or from the boxes already installed in `~/.vagrant.d/boxes`. Dry run by default, rate-limited, and a rerun resumes.
 - **API first.** A JSON API described in [`openapi.json`](openapi.json); the `stowyard` CLI's commands are generated from the same table of operations, and every change can run as a dry run.
 - **A small web UI**: browse boxes and versions, copy the `vagrant box add` command, release and revoke versions, create and revoke tokens. No JavaScript, light and dark, works on a phone.
-- **Operations.** One process, one SQLite file, `stowyard backup` and `stowyard restore`, `/healthz`, rate limits, a Dockerfile and a compose example. No telemetry, no third-party scripts, styles or fonts.
+- **Operations.** One process, one SQLite file, `stowyard backup` (encrypted if you set a key) and `stowyard restore`, `/healthz`, rate limits, a Dockerfile and a compose example. No telemetry, no third-party scripts, styles or fonts.
 
 ## Quick start
 
@@ -143,6 +143,7 @@ stowyard implements what the CLI's own source does (read at Vagrant 2.4.10.dev, 
 | `STOWYARD_S3_ENDPOINT`, `STOWYARD_S3_BUCKET`, `STOWYARD_S3_REGION` | –, –, `us-east-1` | The bucket, on AWS or any S3-compatible store (MinIO, Ceph, R2, B2). |
 | `STOWYARD_S3_ACCESS_KEY_ID`, `STOWYARD_S3_SECRET_ACCESS_KEY` | – | Keys; each also accepts `_FILE` (a path to a file holding the value, for container secrets). |
 | `STOWYARD_S3_PREFIX`, `STOWYARD_S3_PATH_STYLE` | empty, on | Key prefix, and `bucket` in the path (on) or in the host name (off). |
+| `STOWYARD_BACKUP_KEY` (or `STOWYARD_BACKUP_KEY_FILE`) | – | Encrypts every backup; see [Backups](#backups). |
 | `STOWYARD_URL`, `STOWYARD_TOKEN` (or `STOWYARD_TOKEN_FILE`) | – | For the CLI: work on a server through its API instead of the local database. |
 
 With S3 storage, uploads still pass through `staging/` on the server's disk while they are checked, so it needs room for the uploads in progress.
@@ -155,6 +156,8 @@ stowyard restore /backups/stowyard-2026-12-11.db --yes  # server stopped; the ol
 ```
 
 A backup holds the catalog and the token hashes: organisations, boxes, versions, providers, checksums, tokens. The box files are in `STOWYARD_DATA_DIR/blobs` or your bucket; back those up with your usual tools (bucket versioning, snapshots, `rsync`). `restore` refuses to run while a server is using the database.
+
+To keep backups unreadable where you store them (a bucket, another machine), set `STOWYARD_BACKUP_KEY` (or `STOWYARD_BACKUP_KEY_FILE`) to a passphrase of at least 16 characters, such as one from `openssl rand -base64 32`. Every backup is then encrypted with AES-256-GCM under a key derived from it with scrypt, and starts with the line `stowyard encrypted backup 1`. `restore` decrypts it with the same key and still restores backups made without one; a wrong key or a changed byte is refused. The unencrypted copy is made in `STOWYARD_DATA_DIR`, next to the database, and removed straight after. Keep the key somewhere other than the backups: without it they can't be restored.
 
 ## Security model
 
@@ -183,7 +186,8 @@ A backup holds the catalog and the token hashes: organisations, boxes, versions,
 | User accounts, passwords, two-factor sign-in, collaborators | yes | no: tokens per organisation |
 | Download counts | yes | yes, per provider |
 | Box files hosted for you | yes | on your disk or bucket |
-| An MCP server for agents, encrypted backups | – | not yet |
+| Encrypted backups | – | yes, with `STOWYARD_BACKUP_KEY` |
+| An MCP server for agents | – | not yet |
 
 ## The API and the CLI
 
@@ -209,7 +213,7 @@ npm ci
 npm run check   # lint, typecheck, tests and build
 ```
 
-The tests run the server's handler directly and over Node's HTTP parser on an in-memory socket, without binding a port. They cover the metadata document field by field against a fixture derived from the CLI's source, version ordering and constraints, which file the CLI would pick on each host architecture, search results as `vagrant cloud search` prints them, token scopes and private-box denial on every route, uploads (resume, checksum mismatch, size and disk limits), byte ranges, path traversal in every name, the S3 adapter against AWS's signature examples and a fake bucket, the importers (dry run, checksum failure, rate limits, resuming a dropped download, token scoping, private addresses) against recorded-shape fixtures, packing and reading boxes with the system `tar`, backup and restore, the pages and the CLI.
+The tests run the server's handler directly and over Node's HTTP parser on an in-memory socket, without binding a port. They cover the metadata document field by field against a fixture derived from the CLI's source, version ordering and constraints, which file the CLI would pick on each host architecture, search results as `vagrant cloud search` prints them, token scopes and private-box denial on every route, uploads (resume, checksum mismatch, size and disk limits), byte ranges, path traversal in every name, the S3 adapter against AWS's signature examples and a fake bucket, the importers (dry run, checksum failure, rate limits, resuming a dropped download, token scoping, private addresses) against recorded-shape fixtures, packing and reading boxes with the system `tar`, backup and restore (encrypted too, with wrong keys and damaged files), the pages and the CLI.
 
 ## Trademarks
 

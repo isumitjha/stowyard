@@ -7,6 +7,7 @@ Notable changes to this project. The format follows [Keep a Changelog](https://k
 ### Added
 
 - `GET /api/v2/search` and `GET /api/v2/user/:name` for `vagrant cloud search`: the boxes the caller can see, matched on organisation, name or short description, filtered by provider and architecture, sorted by downloads, creation or update, and paged, and the organisation of each. Each box comes with its current version (the newest released one with a file) in the old registry's format.
+- Encrypted backups: with `STOWYARD_BACKUP_KEY` (or `STOWYARD_BACKUP_KEY_FILE`) set, `stowyard backup` writes the database encrypted with AES-256-GCM under a scrypt-derived key, and `stowyard restore` decrypts it. Backups made without a key still restore.
 
 ## [0.1.0]
 
