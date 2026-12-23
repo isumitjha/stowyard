@@ -170,6 +170,9 @@ describe("the MCP server", () => {
         const w = world();
         const input = new PassThrough();
         const output = new PassThrough();
+        // Collect every chunk: a single read() returns only the first one on newer Node versions.
+        const received: Buffer[] = [];
+        output.on("data", (chunk: Buffer) => received.push(chunk));
         const done = serveStdio(new McpServer(new LocalClient(w.app.api)), input, output);
         input.end(
             [
@@ -194,8 +197,7 @@ describe("the MCP server", () => {
                 .join("\n"),
         );
         await done;
-        const lines = output
-            .read()
+        const lines = Buffer.concat(received)
             .toString()
             .trim()
             .split("\n")
