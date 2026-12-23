@@ -1,6 +1,6 @@
 {
     "name": "stowyard",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "private": true,
     "description": "Self-hosted box registry that works with the Vagrant CLI: keep `vagrant box add owner/name` working on your own server",
     "license": "Apache-2.0",
